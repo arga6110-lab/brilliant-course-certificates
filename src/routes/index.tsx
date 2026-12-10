@@ -320,7 +320,7 @@ function Index() {
                 </div>
 
                 <Button type="submit" className="h-12 w-full text-base">
-                  Periksa Data
+                  Kirim Data
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
                   Semua kolom wajib diisi.
@@ -377,7 +377,7 @@ function Index() {
               onClick={() => review && submit.mutate(review)}
             >
               {submit.isPending && <Loader2 className="animate-spin" aria-hidden />}
-              {submit.isPending ? "Mengirim…" : "Kirim Data"}
+              {submit.isPending ? "Mengirim…" : "Ya, Kirim Data"}
             </Button>
           </DialogFooter>
         </DialogContent>
