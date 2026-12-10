@@ -181,7 +181,7 @@ function Index() {
                   id="full_name"
                   value={form.full_name}
                   onChange={(e) => set("full_name")(e.target.value)}
-                  placeholder="Contoh: Siti Nurhaliza Putri"
+                  placeholder="Contoh: Arga Maulana Syafar"
                   autoComplete="name"
                   autoCapitalize="words"
                   maxLength={120}
