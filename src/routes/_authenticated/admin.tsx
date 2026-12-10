@@ -1,14 +1,43 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { Download, FileSpreadsheet, Loader2, LogOut, Save, Search, ShieldAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  LogOut,
+  Pencil,
+  Save,
+  Search,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Brand } from "@/components/brand";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -29,12 +58,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { downloadBlob } from "@/lib/download";
 import {
   buildCsv,
+  entrySchema,
   EXPORT_HEADERS,
   exportRows,
   formatPeriod,
   formatTTL,
   INSTITUTION_NAME,
   parseScore,
+  periodOptions,
   resolveFinalScore,
   SCORE_FIELDS,
   SCORE_LABELS,
@@ -329,7 +360,7 @@ function ClassTable({ name, total, rows }: { name: string; total: number; rows: 
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <Table className="min-w-[68rem]">
+          <Table className="min-w-[74rem]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">No</TableHead>
@@ -342,7 +373,7 @@ function ClassTable({ name, total, rows }: { name: string; total: number; rows: 
                     {SCORE_LABELS[field]}
                   </TableHead>
                 ))}
-                <TableHead className="w-28" />
+                <TableHead className="w-48 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -372,6 +403,21 @@ function EntryRow({ entry, no }: { entry: Entry; no: number }) {
   );
   const [draft, setDraft] = useState(initial);
   const dirty = SCORE_FIELDS.some((f) => draft[f].trim() !== initial[f]);
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("certificate_entries").delete().eq("id", entry.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      setConfirmDelete(false);
+      await queryClient.invalidateQueries({ queryKey: entriesQuery.queryKey });
+      toast.success(`Data ${entry.full_name} dihapus.`);
+    },
+    onError: () => toast.error("Data gagal dihapus. Coba lagi."),
+  });
 
   const save = useMutation({
     mutationFn: async (scores: Scores) => {
@@ -422,17 +468,196 @@ function EntryRow({ entry, no }: { entry: Entry; no: number }) {
         </TableCell>
       ))}
       <TableCell>
-        <Button
-          size="sm"
-          variant={dirty ? "default" : "outline"}
-          disabled={!dirty || save.isPending}
-          onClick={onSave}
-          aria-label={`Simpan nilai ${entry.full_name}`}
-        >
-          {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-          Simpan
-        </Button>
+        <div className="flex items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant={dirty ? "default" : "outline"}
+            disabled={!dirty || save.isPending}
+            onClick={onSave}
+            aria-label={`Simpan nilai ${entry.full_name}`}
+          >
+            {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+            Simpan
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            onClick={() => setEditing(true)}
+            aria-label={`Edit data ${entry.full_name}`}
+            title="Edit data"
+          >
+            <Pencil aria-hidden />
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setConfirmDelete(true)}
+            aria-label={`Hapus data ${entry.full_name}`}
+            title="Hapus data"
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </div>
+
+        {editing && <EditDialog entry={entry} onClose={() => setEditing(false)} />}
+
+        <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus data ini?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Data <strong className="text-foreground">{entry.full_name}</strong> (No. Kwitansi{" "}
+                {entry.receipt_number}) beserta nilainya akan dihapus permanen dan tidak bisa
+                dikembalikan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={remove.isPending}>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={remove.isPending}
+                onClick={(e) => {
+                  e.preventDefault();
+                  remove.mutate();
+                }}
+              >
+                {remove.isPending && <Loader2 className="animate-spin" aria-hidden />}
+                Ya, hapus
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </TableCell>
     </TableRow>
+  );
+}
+
+function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { data: classes } = useSuspenseQuery(classesQuery);
+  const [form, setForm] = useState({
+    full_name: entry.full_name,
+    receipt_number: entry.receipt_number,
+    birth_place: entry.birth_place,
+    birth_date: entry.birth_date,
+    class_name: entry.class_name,
+    entry_period: entry.entry_period,
+  });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
+  const periods = useMemo(() => {
+    const list = periodOptions(new Date());
+    return list.includes(entry.entry_period) ? list : [entry.entry_period, ...list].sort().reverse();
+  }, [entry.entry_period]);
+
+  const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+
+  const update = useMutation({
+    mutationFn: async (input: typeof form) => {
+      const { error } = await supabase.from("certificate_entries").update(input).eq("id", entry.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: entriesQuery.queryKey });
+      toast.success("Perubahan data tersimpan.");
+      onClose();
+    },
+    onError: () => toast.error("Perubahan gagal disimpan. Coba lagi."),
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const parsed = entrySchema.safeParse(form);
+    if (!parsed.success) {
+      const next: typeof errors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof typeof form;
+        next[key] ??= issue.message;
+      }
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+    update.mutate(parsed.data);
+  }
+
+  const textField = (key: "full_name" | "receipt_number" | "birth_place", label: string) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`edit-${key}`}>{label}</Label>
+      <Input id={`edit-${key}`} value={form[key]} onChange={(e) => set(key)(e.target.value)} />
+      {errors[key] && <p className="text-sm text-destructive">{errors[key]}</p>}
+    </div>
+  );
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">Edit Data Member</DialogTitle>
+          <DialogDescription>
+            Perbaiki data sesuai yang akan dicetak di sertifikat. Nilai diubah langsung di tabel.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          {textField("full_name", "Nama Lengkap")}
+          {textField("receipt_number", "Nomor Kwitansi")}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {textField("birth_place", "Tempat Lahir")}
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-birth_date">Tanggal Lahir</Label>
+              <Input
+                id="edit-birth_date"
+                type="date"
+                value={form.birth_date}
+                onChange={(e) => set("birth_date")(e.target.value)}
+              />
+              {errors.birth_date && <p className="text-sm text-destructive">{errors.birth_date}</p>}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-class_name">Nama Kelas</Label>
+              <Select value={form.class_name} onValueChange={set("class_name")}>
+                <SelectTrigger id="edit-class_name" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {classes.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-entry_period">Periode Masuk</Label>
+              <Select value={form.entry_period} onValueChange={set("entry_period")}>
+                <SelectTrigger id="edit-entry_period" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  {periods.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {formatPeriod(p)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={update.isPending}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={update.isPending}>
+              {update.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              Simpan perubahan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
