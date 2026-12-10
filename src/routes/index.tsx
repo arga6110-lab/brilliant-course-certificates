@@ -2,7 +2,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarIcon, CheckCircle2, Loader2, PenLine } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { id as localeId } from "react-day-picker/locale";
 import { toast } from "sonner";
 
@@ -79,6 +79,8 @@ function Index() {
   const [submitted, setSubmitted] = useState<EntryInput | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [periods] = useState(() => periodOptions(new Date()));
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   const submit = useMutation({
     mutationFn: async (input: EntryInput) => {
@@ -171,6 +173,7 @@ function Index() {
             <form
               onSubmit={onSubmit}
               noValidate
+              data-hydrated={hydrated}
               className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7"
             >
               <Field id="full_name" label="Nama Lengkap" error={errors.full_name}>
