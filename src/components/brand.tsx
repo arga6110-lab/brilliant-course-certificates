@@ -1,6 +1,8 @@
 import { GraduationCap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { INSTITUTION_LOCATION, INSTITUTION_NAME } from "@/lib/entries";
+import { cn } from "@/lib/utils";
 
 /** `framed` shows the name inside a navy panel with a double gold frame, certificate style. */
 export function Brand({ subtitle, framed = false }: { subtitle: string; framed?: boolean }) {
@@ -47,5 +49,55 @@ export function Brand({ subtitle, framed = false }: { subtitle: string; framed?:
         </p>
       </div>
     </div>
+  );
+}
+
+/**
+ * The framed panel, plus a small copy that settles into the top-left corner once the panel
+ * has scrolled out of view.
+ */
+export function ShrinkingBrand({ subtitle }: { subtitle: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setCompact(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <div ref={ref} className={cn("transition-opacity duration-500", compact && "opacity-0")}>
+        <Brand subtitle={subtitle} framed />
+      </div>
+      <div
+        aria-hidden
+        data-testid="brand-chip"
+        data-compact={compact}
+        className={cn(
+          "fixed top-3 left-3 z-40 flex origin-top-left items-center gap-2 rounded-xl border border-gold bg-primary py-1.5 pr-3 pl-1.5 shadow-lg shadow-primary/30 transition-all duration-500 ease-out motion-reduce:transition-none",
+          compact
+            ? "translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none translate-y-6 scale-[1.7] opacity-0",
+        )}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/70 text-gold">
+          <GraduationCap className="size-4" />
+        </span>
+        <span className="leading-tight">
+          <span className="block font-display text-[11px] font-semibold text-primary-foreground">
+            {INSTITUTION_NAME}
+          </span>
+          <span className="block text-[8px] font-semibold tracking-[0.2em] text-gold">
+            {INSTITUTION_LOCATION}
+          </span>
+        </span>
+      </div>
+    </>
   );
 }

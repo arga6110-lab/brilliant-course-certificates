@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { PeriodPicker } from "@/components/period-picker";
 import { Reveal } from "@/components/reveal";
-import { Brand } from "@/components/brand";
+import { ShrinkingBrand } from "@/components/brand";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -134,7 +134,7 @@ function Index() {
       <div className="h-1.5 bg-linear-to-r from-primary via-gold to-primary" />
       <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 sm:px-6">
         <Reveal>
-          <Brand subtitle="Data Sertifikat" framed />
+          <ShrinkingBrand subtitle="Data Sertifikat" />
         </Reveal>
 
         {submitted ? (
