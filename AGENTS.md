@@ -36,3 +36,4 @@ use the editor.
 - Validation, formatting, score and export rules live in `src/lib/entries.ts` with tests in `src/test/entries.test.ts`. Why: one place for rules the form, dashboard and exports share.
 - Shared read queries live in `src/lib/queries.ts`; the entries query pages past the 1000-row API limit. Why: exports must contain every row.
 - The institution name comes from `INSTITUTION_NAME` in `src/lib/entries.ts`. Why: one place to rename.
+- The public form has no link to the admin pages, and the sign-up form opens only from `/auth?daftar=1`. Why: the owner wants members to see no way to open or create an admin account.

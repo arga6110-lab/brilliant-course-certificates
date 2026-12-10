@@ -12,6 +12,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { INSTITUTION_NAME } from "@/lib/entries";
 
 export const Route = createFileRoute("/auth")({
+  // The sign-up form is not linked anywhere: it opens only from /auth?daftar=1, which the
+  // owner sends to someone they gave admin access. The database still rejects other emails.
+  validateSearch: (s: Record<string, unknown>): { daftar?: string } =>
+    s["daftar"] === "1" || s["daftar"] === 1 ? { daftar: "1" } : {},
   head: () => ({
     meta: [
       { title: `Masuk Admin — ${INSTITUTION_NAME}` },
@@ -53,7 +57,8 @@ const copy: Record<Mode, { title: string; hint: string; button: string }> = {
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>("signin");
+  const { daftar } = Route.useSearch();
+  const [mode, setMode] = useState<Mode>(daftar ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -167,14 +172,9 @@ function AuthPage() {
 
           <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
             {mode === "signin" ? (
-              <>
-                <button type="button" className="underline underline-offset-4" onClick={() => setMode("signup")}>
-                  Buat akun admin
-                </button>
-                <button type="button" className="underline underline-offset-4" onClick={() => setMode("forgot")}>
-                  Lupa password?
-                </button>
-              </>
+              <button type="button" className="underline underline-offset-4" onClick={() => setMode("forgot")}>
+                Lupa password?
+              </button>
             ) : (
               <button type="button" className="underline underline-offset-4" onClick={() => setMode("signin")}>
                 Kembali ke halaman masuk

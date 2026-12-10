@@ -1,5 +1,5 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarIcon, CheckCircle2, Loader2, PenLine } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -313,10 +313,7 @@ function Index() {
         )}
 
         <footer className="mt-10 text-center text-xs text-muted-foreground">
-          © {INSTITUTION_NAME} ·{" "}
-          <Link to="/admin" className="underline underline-offset-4 hover:text-foreground">
-            Admin
-          </Link>
+          © {INSTITUTION_NAME}
         </footer>
       </main>
 
