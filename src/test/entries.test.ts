@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsv, entrySchema, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
+import { buildCsv, calendarDates, entryEditSchema, entrySchema, formatPeriod, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
 
 const valid = {
   full_name: "  Siti   Nurhaliza ",
@@ -8,7 +8,7 @@ const valid = {
   birth_place: "Bandung",
   birth_date: "2001-05-17",
   class_name: "Kelas A",
-  entry_period: "2026-01",
+  entry_period: "2026-01-05",
 };
 
 describe("member form rules", () => {
@@ -63,5 +63,29 @@ describe("CSV export", () => {
     expect(row).toBe(
       `1,'=HYPERLINK(1),KW-1,"Kota Baru, Jambi",17 Mei 2001,"Kota Baru, Jambi, 17 Mei 2001",Kelas A,Januari 2026,80,,,,`,
     );
+  });
+});
+
+describe("academic calendar", () => {
+  it("offers the start dates printed on the 2026 calendar", () => {
+    expect(calendarDates(3)).toEqual(["2026-03-02", "2026-03-10", "2026-03-26", "2026-03-30"]);
+    expect(calendarDates(7).map((d) => Number(d.slice(8)))).toEqual([1, 6, 10, 13, 20, 25, 27, 31]);
+    expect(calendarDates(12).map((d) => Number(d.slice(8)))).toEqual([7, 10, 14, 18, 21, 25, 28]);
+  });
+
+  it("rejects a period that is not a calendar start date", () => {
+    expect(entrySchema.safeParse({ ...valid, entry_period: "2026-03-17" }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...valid, entry_period: "2026-01" }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...valid, entry_period: "2026-03-26" }).success).toBe(true);
+  });
+
+  it("lets an admin keep an old month-only period when editing", () => {
+    expect(entryEditSchema("2026-01").safeParse({ ...valid, entry_period: "2026-01" }).success).toBe(true);
+    expect(entryEditSchema("2026-01").safeParse({ ...valid, entry_period: "2025-12" }).success).toBe(false);
+  });
+
+  it("formats periods for display", () => {
+    expect(formatPeriod("2026-01-05")).toBe("5 Januari 2026");
+    expect(formatPeriod("2026-01")).toBe("Januari 2026");
   });
 });

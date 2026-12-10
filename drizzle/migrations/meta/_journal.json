@@ -15,6 +15,13 @@
       "when": 1796893599336,
       "tag": "0001_restrict_signup_to_admin_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796894646806,
+      "tag": "0002_allow_calendar_date_periods",
+      "breakpoints": true
     }
   ]
 }

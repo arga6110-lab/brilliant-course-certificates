@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { id as localeId } from "react-day-picker/locale";
 import { toast } from "sonner";
 
+import { PeriodPicker } from "@/components/period-picker";
 import { Brand } from "@/components/brand";
 import {
   AlertDialog,
@@ -35,7 +36,6 @@ import {
   formatPeriod,
   formatTTL,
   INSTITUTION_NAME,
-  periodOptions,
   type EntryInput,
 } from "@/lib/entries";
 import { classesQuery } from "@/lib/queries";
@@ -78,7 +78,6 @@ function Index() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitted, setSubmitted] = useState<EntryInput | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [periods] = useState(() => periodOptions(new Date()));
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 
@@ -283,24 +282,16 @@ function Index() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
-                  <Select value={form.entry_period} onValueChange={set("entry_period")}>
-                    <SelectTrigger
+                <div className="sm:col-span-2">
+                  <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
+                    <PeriodPicker
                       id="entry_period"
-                      className="h-11 w-full text-base"
-                      aria-invalid={!!errors.entry_period}
-                    >
-                      <SelectValue placeholder="Pilih bulan masuk" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      {periods.map((p) => (
-                        <SelectItem key={p} value={p}>
-                          {formatPeriod(p)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
+                      value={form.entry_period}
+                      onChange={set("entry_period")}
+                      invalid={!!errors.entry_period}
+                    />
+                  </Field>
+                </div>
               </div>
 
               <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending}>

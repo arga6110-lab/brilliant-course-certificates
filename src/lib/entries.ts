@@ -9,6 +9,37 @@ export type Entry = Tables<"certificate_entries">;
 
 const collapseSpaces = (value: string) => value.replace(/\s+/g, " ");
 
+/** Year of the academic calendar below; replace both when the course publishes a new one. */
+export const CALENDAR_YEAR = 2026;
+
+/** Class start dates per month (January first), from the course's academic calendar. */
+const CALENDAR_DAYS: number[][] = [
+  [5, 10, 12, 19, 25, 26],
+  [2, 10, 16, 23, 25],
+  [2, 10, 26, 30],
+  [6, 10, 13, 20, 25, 27],
+  [4, 10, 11, 18, 25],
+  [1, 8, 10, 15, 22, 25, 29],
+  [1, 6, 10, 13, 20, 25, 27, 31],
+  [3, 10, 17, 18, 24, 25, 31],
+  [7, 10, 14, 21, 25, 28],
+  [5, 10, 12, 19, 25, 26],
+  [2, 10, 16, 23, 25, 30],
+  [7, 10, 14, 18, 21, 25, 28],
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Start dates of a month (1-12) as "YYYY-MM-DD". */
+export function calendarDates(month: number): string[] {
+  return (CALENDAR_DAYS[month - 1] ?? []).map((day) => `${CALENDAR_YEAR}-${pad(month)}-${pad(day)}`);
+}
+
+export function isCalendarDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return !!m && Number(m[1]) === CALENDAR_YEAR && calendarDates(Number(m[2])).includes(value);
+}
+
 export const entrySchema = z.object({
   full_name: z
     .string()
@@ -29,12 +60,24 @@ export const entrySchema = z.object({
     .transform(collapseSpaces),
   birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal lahir wajib diisi"),
   class_name: z.string().min(1, "Nama kelas wajib dipilih"),
-  entry_period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Periode masuk wajib dipilih"),
+  entry_period: z.string().refine(isCalendarDate, "Periode masuk wajib dipilih dari kalender akademik"),
 });
+
+/** Admin edit: a row saved before the academic calendar keeps its old month-only period. */
+export function entryEditSchema(originalPeriod: string) {
+  return entrySchema.extend({
+    entry_period: z
+      .string()
+      .refine(
+        (v) => isCalendarDate(v) || (v !== "" && v === originalPeriod),
+        "Periode masuk wajib dipilih dari kalender akademik",
+      ),
+  });
+}
 
 export type EntryInput = z.infer<typeof entrySchema>;
 
-const MONTHS = [
+export const MONTHS = [
   "Januari",
   "Februari",
   "Maret",
@@ -49,11 +92,12 @@ const MONTHS = [
   "Desember",
 ];
 
-/** "2026-01" -> "Januari 2026" */
+/** "2026-01-05" -> "5 Januari 2026"; a month-only period "2026-01" -> "Januari 2026" */
 export function formatPeriod(period: string): string {
-  const [year, month] = period.split("-");
+  const [year, month, day] = period.split("-");
   const name = MONTHS[Number(month) - 1];
-  return name && year ? `${name} ${year}` : period;
+  if (!name || !year) return period;
+  return day ? `${Number(day)} ${name} ${year}` : `${name} ${year}`;
 }
 
 /** "2001-05-17" -> "17 Mei 2001" */
@@ -65,16 +109,6 @@ export function formatBirthDate(date: string): string {
 
 export function formatTTL(place: string, date: string): string {
   return `${place}, ${formatBirthDate(date)}`;
-}
-
-/** Entry periods offered on the member form: 3 months ahead down to 36 months back. */
-export function periodOptions(now: Date): string[] {
-  const options: string[] = [];
-  for (let offset = 3; offset >= -36; offset--) {
-    const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-    options.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
-  }
-  return options;
 }
 
 export const SCORE_FIELDS = ["listening", "speaking", "reading", "writing", "final_score"] as const;

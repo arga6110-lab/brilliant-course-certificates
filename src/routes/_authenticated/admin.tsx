@@ -15,6 +15,7 @@ import {
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { PeriodPicker } from "@/components/period-picker";
 import { Brand } from "@/components/brand";
 import {
   AlertDialog,
@@ -58,14 +59,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { downloadBlob } from "@/lib/download";
 import {
   buildCsv,
-  entrySchema,
+  entryEditSchema,
   EXPORT_HEADERS,
   exportRows,
   formatPeriod,
   formatTTL,
   INSTITUTION_NAME,
   parseScore,
-  periodOptions,
   resolveFinalScore,
   SCORE_FIELDS,
   SCORE_LABELS,
@@ -546,11 +546,6 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     entry_period: entry.entry_period,
   });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
-  const periods = useMemo(() => {
-    const list = periodOptions(new Date());
-    return list.includes(entry.entry_period) ? list : [entry.entry_period, ...list].sort().reverse();
-  }, [entry.entry_period]);
-
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   const update = useMutation({
@@ -568,7 +563,7 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = entrySchema.safeParse(form);
+    const parsed = entryEditSchema(entry.entry_period).safeParse(form);
     if (!parsed.success) {
       const next: typeof errors = {};
       for (const issue of parsed.error.issues) {
@@ -631,21 +626,16 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-entry_period">Periode Masuk</Label>
-              <Select value={form.entry_period} onValueChange={set("entry_period")}>
-                <SelectTrigger id="edit-entry_period" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  {periods.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      {formatPeriod(p)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-entry_period">Periode Masuk</Label>
+            <PeriodPicker
+              id="edit-entry_period"
+              value={form.entry_period}
+              onChange={set("entry_period")}
+              invalid={!!errors.entry_period}
+            />
+            {errors.entry_period && <p className="text-sm text-destructive">{errors.entry_period}</p>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={update.isPending}>
