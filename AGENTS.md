@@ -38,3 +38,4 @@ use the editor.
 - The institution name comes from `INSTITUTION_NAME` in `src/lib/entries.ts`. Why: one place to rename.
 - The public form has no link to the admin pages, and the sign-up form opens only from `/auth?daftar=1`. Why: the owner wants members to see no way to open or create an admin account.
 - Entry periods are class start dates from `CALENDAR_DAYS`/`CALENDAR_YEAR` in `src/lib/entries.ts`, stored as `YYYY-MM-DD` and picked with `PeriodPicker`; older rows hold month-only `YYYY-MM` and stay valid on admin edit. Why: members must choose only dates on the course's academic calendar.
+- The member form sends nothing on its own submit: it opens the review dialog in `src/routes/index.tsx`, and only that dialog's ticked "Kirim Data" inserts. Why: the owner wants members to check and confirm before data is saved.

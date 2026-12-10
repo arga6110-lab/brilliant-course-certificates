@@ -20,6 +20,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -79,6 +88,9 @@ function Index() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitted, setSubmitted] = useState<EntryInput | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  // Validated data waiting for the member to check it, tick the box and send.
+  const [review, setReview] = useState<EntryInput | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
 
@@ -89,6 +101,7 @@ function Index() {
       return input;
     },
     onSuccess: (input) => {
+      setReview(null);
       setSubmitted(input);
       setDialogOpen(true);
       setForm(emptyForm);
@@ -124,7 +137,8 @@ function Index() {
       return;
     }
     setErrors({});
-    submit.mutate(parsed.data);
+    setConfirmed(false);
+    setReview(parsed.data);
   }
 
   const previewName = form.full_name.trim().replace(/\s+/g, " ");
@@ -305,9 +319,8 @@ function Index() {
                   </div>
                 </div>
 
-                <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending}>
-                  {submit.isPending && <Loader2 className="animate-spin" aria-hidden />}
-                  {submit.isPending ? "Mengirim…" : "Kirim Data"}
+                <Button type="submit" className="h-12 w-full text-base">
+                  Periksa Data
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
                   Semua kolom wajib diisi.
@@ -322,6 +335,54 @@ function Index() {
         </footer>
       </main>
 
+      <Dialog
+        open={review !== null}
+        onOpenChange={(open) => {
+          if (!open && !submit.isPending) setReview(null);
+        }}
+      >
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Periksa data Anda</DialogTitle>
+            <DialogDescription>
+              Data belum terkirim. Pastikan semuanya benar — data ini yang dicetak di sertifikat.
+            </DialogDescription>
+          </DialogHeader>
+          {review && <Summary entry={review} />}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gold/50 bg-gold/15 p-3 text-sm text-gold-foreground">
+            <Checkbox
+              className="mt-0.5 size-5 bg-background"
+              checked={confirmed}
+              onCheckedChange={(value) => setConfirmed(value === true)}
+              disabled={submit.isPending}
+            />
+            <span className="font-medium">
+              Saya sudah memeriksa, semua data di atas sudah benar.
+            </span>
+          </label>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => setReview(null)}
+              disabled={submit.isPending}
+            >
+              <PenLine aria-hidden /> Edit lagi
+            </Button>
+            <Button
+              type="button"
+              className="h-11"
+              disabled={!confirmed || submit.isPending}
+              onClick={() => review && submit.mutate(review)}
+            >
+              {submit.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {submit.isPending ? "Mengirim…" : "Kirim Data"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -329,13 +390,13 @@ function Index() {
               <CheckCircle2 className="size-6 text-success" aria-hidden /> Data berhasil terkirim
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Terima kasih. Mohon cek ulang data berikut — data ini yang dipakai untuk mencetak
+              Terima kasih. Data berikut sudah kami terima dan akan dipakai untuk mencetak
               sertifikat Anda.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {submitted && <Summary entry={submitted} />}
           <AlertDialogFooter>
-            <AlertDialogAction className="h-11">Data sudah benar</AlertDialogAction>
+            <AlertDialogAction className="h-11">Selesai</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
