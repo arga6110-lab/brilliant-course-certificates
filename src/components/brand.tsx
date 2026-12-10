@@ -1,6 +1,6 @@
 import { GraduationCap } from "lucide-react";
 
-import { INSTITUTION_NAME } from "@/lib/entries";
+import { INSTITUTION_LOCATION, INSTITUTION_NAME } from "@/lib/entries";
 
 export function Brand({ subtitle }: { subtitle: string }) {
   return (
@@ -11,6 +11,9 @@ export function Brand({ subtitle }: { subtitle: string }) {
       <div className="min-w-0">
         <p className="font-display text-lg leading-tight font-semibold tracking-wide text-foreground">
           {INSTITUTION_NAME}
+        </p>
+        <p className="text-xs font-semibold tracking-[0.18em] text-foreground">
+          {INSTITUTION_LOCATION}
         </p>
         <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
           {subtitle}

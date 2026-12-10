@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
 
 export const INSTITUTION_NAME = "BRILLIANT ENGLISH COURSE";
+export const INSTITUTION_LOCATION = "KAMPUNG INGGRIS PARE";
 
 export type Entry = Tables<"certificate_entries">;
 
