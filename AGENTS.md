@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Admin access is a row in `public.user_roles` checked with `has_role()`; emails in `public.admin_emails` get the role on sign-up. Why: roles must not live in client code or profiles.
+- The member form inserts into `certificate_entries` from the browser as anon; RLS lets anon insert only rows without scores. Why: no member account exists.
+- Validation, formatting, score and export rules live in `src/lib/entries.ts` with tests in `src/test/entries.test.ts`. Why: one place for rules the form, dashboard and exports share.
+- Shared read queries live in `src/lib/queries.ts`; the entries query pages past the 1000-row API limit. Why: exports must contain every row.
+- The institution name comes from `INSTITUTION_NAME` in `src/lib/entries.ts`. Why: one place to rename.
