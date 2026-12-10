@@ -41,7 +41,7 @@ const copy: Record<Mode, { title: string; hint: string; button: string }> = {
   },
   signup: {
     title: "Buat Akun Admin",
-    hint: "Hanya email yang terdaftar sebagai admin yang bisa membuka dashboard.",
+    hint: "Hanya email yang sudah diberi akses admin yang bisa membuat akun.",
     button: "Daftar",
   },
   forgot: {
@@ -96,7 +96,7 @@ function AuthPage() {
           options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
         if (error) {
-          toast.error("Pendaftaran gagal. Coba lagi beberapa saat.");
+          toast.error("Pendaftaran ditolak. Hanya email yang sudah diberi akses admin yang bisa mendaftar.");
           return;
         }
         if (data.session) await navigate({ to: "/admin", replace: true });
