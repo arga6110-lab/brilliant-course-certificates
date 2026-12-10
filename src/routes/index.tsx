@@ -133,7 +133,7 @@ function Index() {
     <div className="min-h-screen bg-background">
       <div className="h-1.5 bg-linear-to-r from-primary via-gold to-primary" />
       <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 sm:px-6">
-        <Brand subtitle="Data Sertifikat" />
+        <Brand subtitle="Data Sertifikat" framed />
 
         {submitted ? (
           <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">

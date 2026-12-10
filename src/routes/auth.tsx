@@ -122,7 +122,7 @@ function AuthPage() {
     <div className="min-h-screen bg-background">
       <div className="h-1.5 bg-linear-to-r from-primary via-gold to-primary" />
       <main className="mx-auto w-full max-w-md px-4 pt-10 pb-12">
-        <Brand subtitle="Dashboard Admin" />
+        <Brand subtitle="Dashboard Admin" framed />
         <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h1 className="font-display text-2xl font-semibold">{text.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{text.hint}</p>
