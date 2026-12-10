@@ -163,3 +163,56 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Entrance effect used by <Reveal>: content fades and rises when it enters the screen. */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* One soft gold shine across the framed brand panel when it appears. */
+.brand-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.brand-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    color-mix(in oklch, var(--gold) 45%, transparent) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: brand-shine 1.6s ease-out 0.7s 1 both;
+}
+
+@keyframes brand-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .brand-shine::after {
+    animation: none;
+  }
+}

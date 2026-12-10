@@ -6,7 +6,7 @@ import { INSTITUTION_LOCATION, INSTITUTION_NAME } from "@/lib/entries";
 export function Brand({ subtitle, framed = false }: { subtitle: string; framed?: boolean }) {
   if (framed) {
     return (
-      <div className="rounded-2xl border border-gold bg-primary p-1.5 shadow-lg shadow-primary/20">
+      <div className="brand-shine rounded-2xl border border-gold bg-primary p-1.5 shadow-lg shadow-primary/20">
         <div className="rounded-xl border border-gold/60 px-4 py-6 text-center">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full border border-gold/70 text-gold">
             <GraduationCap className="size-6" aria-hidden />

@@ -7,6 +7,7 @@ import { id as localeId } from "react-day-picker/locale";
 import { toast } from "sonner";
 
 import { PeriodPicker } from "@/components/period-picker";
+import { Reveal } from "@/components/reveal";
 import { Brand } from "@/components/brand";
 import {
   AlertDialog,
@@ -132,174 +133,189 @@ function Index() {
     <div className="min-h-screen bg-background">
       <div className="h-1.5 bg-linear-to-r from-primary via-gold to-primary" />
       <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 sm:px-6">
-        <Brand subtitle="Data Sertifikat" framed />
+        <Reveal>
+          <Brand subtitle="Data Sertifikat" framed />
+        </Reveal>
 
         {submitted ? (
-          <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-success" aria-hidden />
-              <div>
-                <h1 className="font-display text-2xl font-semibold">Data Anda sudah terkirim</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Periksa kembali ringkasan di bawah. Jika ada yang salah, segera hubungi admin{" "}
-                  {INSTITUTION_NAME} sebelum sertifikat dicetak.
-                </p>
-              </div>
-            </div>
-            <Summary entry={submitted} className="mt-6" />
-            <Button
-              variant="outline"
-              className="mt-6 h-11 w-full"
-              onClick={() => setSubmitted(null)}
-            >
-              <PenLine aria-hidden /> Isi data member lain
-            </Button>
-          </section>
-        ) : (
-          <>
-            <h1 className="mt-8 font-display text-3xl leading-tight font-semibold text-balance">
-              Form Data Sertifikat
-            </h1>
-            <div className="mt-4 rounded-xl border border-gold/50 bg-gold/15 p-4 text-sm leading-relaxed text-gold-foreground">
-              <p className="font-semibold">Penting — baca sebelum mengisi</p>
-              <p className="mt-1">
-                Tulis <strong>nama lengkap</strong> persis seperti yang ingin dicetak di sertifikat.
-                Perhatikan <strong>huruf besar/kecil</strong> dan <strong>ejaan</strong>, karena
-                nama akan dicetak sama persis dengan yang Anda ketik.
-              </p>
-            </div>
-
-            <form
-              onSubmit={onSubmit}
-              noValidate
-              data-hydrated={hydrated}
-              className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7"
-            >
-              <Field id="full_name" label="Nama Lengkap" error={errors.full_name}>
-                <Input
-                  id="full_name"
-                  value={form.full_name}
-                  onChange={(e) => set("full_name")(e.target.value)}
-                  placeholder="Contoh: Arga Maulana Syafar"
-                  autoComplete="name"
-                  autoCapitalize="words"
-                  maxLength={120}
-                  className="h-11 text-base"
-                  aria-invalid={!!errors.full_name}
-                />
-                {previewName && (
-                  <div className="mt-2 rounded-lg border border-dashed border-gold/70 bg-background px-3 py-2.5 text-center">
-                    <p className="text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-                      Tampilan nama di sertifikat
-                    </p>
-                    <p className="mt-0.5 font-display text-xl font-semibold break-words">
-                      {previewName}
-                    </p>
-                  </div>
-                )}
-              </Field>
-
-              <Field id="receipt_number" label="Nomor Kwitansi" error={errors.receipt_number}>
-                <Input
-                  id="receipt_number"
-                  value={form.receipt_number}
-                  onChange={(e) => set("receipt_number")(e.target.value)}
-                  placeholder="Lihat pada kwitansi pembayaran"
-                  maxLength={50}
-                  className="h-11 text-base"
-                  aria-invalid={!!errors.receipt_number}
-                />
-              </Field>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field id="birth_place" label="Tempat Lahir" error={errors.birth_place}>
-                  <Input
-                    id="birth_place"
-                    value={form.birth_place}
-                    onChange={(e) => set("birth_place")(e.target.value)}
-                    placeholder="Contoh: Bandung"
-                    autoCapitalize="words"
-                    maxLength={80}
-                    className="h-11 text-base"
-                    aria-invalid={!!errors.birth_place}
-                  />
-                </Field>
-                <Field id="birth_date" label="Tanggal Lahir" error={errors.birth_date}>
-                  <Popover open={dateOpen} onOpenChange={setDateOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        id="birth_date"
-                        type="button"
-                        variant="outline"
-                        className={cn(
-                          "h-11 w-full justify-start text-left text-base font-normal",
-                          !birthDate && "text-muted-foreground",
-                        )}
-                        aria-invalid={!!errors.birth_date}
-                      >
-                        <CalendarIcon aria-hidden />
-                        {birthDate ? formatBirthDate(format(birthDate, "yyyy-MM-dd")) : "Pilih tanggal"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        locale={localeId}
-                        captionLayout="dropdown"
-                        startMonth={new Date(1940, 0)}
-                        endMonth={new Date()}
-                        defaultMonth={birthDate ?? new Date(2005, 0)}
-                        disabled={{ after: new Date() }}
-                        selected={birthDate}
-                        onSelect={(date) => {
-                          setBirthDate(date);
-                          setErrors(({ birth_date: _removed, ...rest }) => rest);
-                          if (date) setDateOpen(false);
-                        }}
-                        className="pointer-events-auto p-3"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </Field>
-              </div>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field id="class_name" label="Nama Kelas" error={errors.class_name}>
-                  <Select value={form.class_name} onValueChange={set("class_name")}>
-                    <SelectTrigger
-                      id="class_name"
-                      className="h-11 w-full text-base"
-                      aria-invalid={!!errors.class_name}
-                    >
-                      <SelectValue placeholder="Pilih kelas" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classes.map((name) => (
-                        <SelectItem key={name} value={name}>
-                          {name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <div className="sm:col-span-2">
-                  <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
-                    <PeriodPicker
-                      id="entry_period"
-                      value={form.entry_period}
-                      onChange={set("entry_period")}
-                      invalid={!!errors.entry_period}
-                    />
-                  </Field>
+          <Reveal className="mt-8">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-success" aria-hidden />
+                <div>
+                  <h1 className="font-display text-2xl font-semibold">Data Anda sudah terkirim</h1>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Periksa kembali ringkasan di bawah. Jika ada yang salah, segera hubungi admin{" "}
+                    {INSTITUTION_NAME} sebelum sertifikat dicetak.
+                  </p>
                 </div>
               </div>
-
-              <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending}>
-                {submit.isPending && <Loader2 className="animate-spin" aria-hidden />}
-                {submit.isPending ? "Mengirim…" : "Kirim Data"}
+              <Summary entry={submitted} className="mt-6" />
+              <Button
+                variant="outline"
+                className="mt-6 h-11 w-full"
+                onClick={() => setSubmitted(null)}
+              >
+                <PenLine aria-hidden /> Isi data member lain
               </Button>
-              <p className="text-center text-xs text-muted-foreground">Semua kolom wajib diisi.</p>
-            </form>
+            </section>
+          </Reveal>
+        ) : (
+          <>
+            <Reveal className="mt-8" delay={120}>
+              <h1 className="font-display text-3xl leading-tight font-semibold text-balance">
+                Form Data Sertifikat
+              </h1>
+            </Reveal>
+            <Reveal className="mt-4" delay={220}>
+              <div className="rounded-xl border border-gold/50 bg-gold/15 p-4 text-sm leading-relaxed text-gold-foreground">
+                <p className="font-semibold">Penting — baca sebelum mengisi</p>
+                <p className="mt-1">
+                  Tulis <strong>nama lengkap</strong> persis seperti yang ingin dicetak di
+                  sertifikat. Perhatikan <strong>huruf besar/kecil</strong> dan{" "}
+                  <strong>ejaan</strong>, karena nama akan dicetak sama persis dengan yang Anda
+                  ketik.
+                </p>
+              </div>
+            </Reveal>
+
+            <Reveal className="mt-6" delay={320}>
+              <form
+                onSubmit={onSubmit}
+                noValidate
+                data-hydrated={hydrated}
+                className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7"
+              >
+                <Field id="full_name" label="Nama Lengkap" error={errors.full_name}>
+                  <Input
+                    id="full_name"
+                    value={form.full_name}
+                    onChange={(e) => set("full_name")(e.target.value)}
+                    placeholder="Contoh: Arga Maulana Syafar"
+                    autoComplete="name"
+                    autoCapitalize="words"
+                    maxLength={120}
+                    className="h-11 text-base"
+                    aria-invalid={!!errors.full_name}
+                  />
+                  {previewName && (
+                    <div className="mt-2 rounded-lg border border-dashed border-gold/70 bg-background px-3 py-2.5 text-center">
+                      <p className="text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+                        Tampilan nama di sertifikat
+                      </p>
+                      <p className="mt-0.5 font-display text-xl font-semibold break-words">
+                        {previewName}
+                      </p>
+                    </div>
+                  )}
+                </Field>
+
+                <Field id="receipt_number" label="Nomor Kwitansi" error={errors.receipt_number}>
+                  <Input
+                    id="receipt_number"
+                    value={form.receipt_number}
+                    onChange={(e) => set("receipt_number")(e.target.value)}
+                    placeholder="Lihat pada kwitansi pembayaran"
+                    maxLength={50}
+                    className="h-11 text-base"
+                    aria-invalid={!!errors.receipt_number}
+                  />
+                </Field>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field id="birth_place" label="Tempat Lahir" error={errors.birth_place}>
+                    <Input
+                      id="birth_place"
+                      value={form.birth_place}
+                      onChange={(e) => set("birth_place")(e.target.value)}
+                      placeholder="Contoh: Bandung"
+                      autoCapitalize="words"
+                      maxLength={80}
+                      className="h-11 text-base"
+                      aria-invalid={!!errors.birth_place}
+                    />
+                  </Field>
+                  <Field id="birth_date" label="Tanggal Lahir" error={errors.birth_date}>
+                    <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          id="birth_date"
+                          type="button"
+                          variant="outline"
+                          className={cn(
+                            "h-11 w-full justify-start text-left text-base font-normal",
+                            !birthDate && "text-muted-foreground",
+                          )}
+                          aria-invalid={!!errors.birth_date}
+                        >
+                          <CalendarIcon aria-hidden />
+                          {birthDate
+                            ? formatBirthDate(format(birthDate, "yyyy-MM-dd"))
+                            : "Pilih tanggal"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          locale={localeId}
+                          captionLayout="dropdown"
+                          startMonth={new Date(1940, 0)}
+                          endMonth={new Date()}
+                          defaultMonth={birthDate ?? new Date(2005, 0)}
+                          disabled={{ after: new Date() }}
+                          selected={birthDate}
+                          onSelect={(date) => {
+                            setBirthDate(date);
+                            setErrors(({ birth_date: _removed, ...rest }) => rest);
+                            if (date) setDateOpen(false);
+                          }}
+                          className="pointer-events-auto p-3"
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </Field>
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field id="class_name" label="Nama Kelas" error={errors.class_name}>
+                    <Select value={form.class_name} onValueChange={set("class_name")}>
+                      <SelectTrigger
+                        id="class_name"
+                        className="h-11 w-full text-base"
+                        aria-invalid={!!errors.class_name}
+                      >
+                        <SelectValue placeholder="Pilih kelas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {classes.map((name) => (
+                          <SelectItem key={name} value={name}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
+                      <PeriodPicker
+                        id="entry_period"
+                        value={form.entry_period}
+                        onChange={set("entry_period")}
+                        invalid={!!errors.entry_period}
+                      />
+                    </Field>
+                  </div>
+                </div>
+
+                <Button type="submit" className="h-12 w-full text-base" disabled={submit.isPending}>
+                  {submit.isPending && <Loader2 className="animate-spin" aria-hidden />}
+                  {submit.isPending ? "Mengirim…" : "Kirim Data"}
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  Semua kolom wajib diisi.
+                </p>
+              </form>
+            </Reveal>
           </>
         )}
 
@@ -341,7 +357,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-1.5">
+    <Reveal className="min-w-0 space-y-1.5">
       <Label htmlFor={id} className="text-sm font-semibold">
         {label} <span className="text-destructive">*</span>
       </Label>
@@ -351,7 +367,7 @@ function Field({
           {error}
         </p>
       )}
-    </div>
+    </Reveal>
   );
 }
 
@@ -364,7 +380,12 @@ function Summary({ entry, className }: { entry: EntryInput; className?: string }
     ["Periode Masuk", formatPeriod(entry.entry_period)],
   ];
   return (
-    <dl className={cn("divide-y divide-border rounded-xl border border-border bg-background", className)}>
+    <dl
+      className={cn(
+        "divide-y divide-border rounded-xl border border-border bg-background",
+        className,
+      )}
+    >
       {rows.map(([label, value]) => (
         <div key={label} className="px-4 py-2.5 text-left">
           <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
