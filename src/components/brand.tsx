@@ -8,25 +8,23 @@ import { INSTITUTION_LOCATION, INSTITUTION_NAME } from "@/lib/entries";
 export function Brand({ subtitle, framed = false }: { subtitle: string; framed?: boolean }) {
   if (framed) {
     return (
-      <div className="brand-shine rounded-2xl border border-gold bg-primary p-1.5 shadow-lg shadow-primary/20">
-        <div className="rounded-xl border border-gold/60 px-4 py-6 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full border border-gold/70 text-gold">
-            <GraduationCap className="size-6" aria-hidden />
+      <div className="brand-shine rounded-2xl border border-gold bg-primary p-1 shadow-lg shadow-primary/20">
+        <div className="flex items-center justify-center gap-3 rounded-xl border border-gold/60 px-3 py-3 sm:gap-4 sm:px-5">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/70 text-gold">
+            <GraduationCap className="size-5" aria-hidden />
           </span>
-          <p className="mt-3 font-display text-[17px] leading-tight font-semibold text-balance text-primary-foreground sm:text-2xl sm:tracking-wide">
-            {INSTITUTION_NAME}
-          </p>
-          <p className="mt-1 text-xs font-semibold tracking-[0.24em] text-gold">
-            {INSTITUTION_LOCATION}
-          </p>
-          <div className="mx-auto mt-3 flex max-w-56 items-center gap-3" aria-hidden>
-            <span className="h-px flex-1 bg-gold/50" />
-            <span className="size-1.5 rotate-45 bg-gold" />
-            <span className="h-px flex-1 bg-gold/50" />
+          <div className="min-w-0">
+            <p className="font-display text-[15px] leading-tight font-semibold text-primary-foreground sm:text-xl sm:tracking-wide">
+              {INSTITUTION_NAME}
+            </p>
+            <p className="mt-0.5 text-[10px] font-semibold tracking-[0.2em] text-gold sm:text-xs">
+              {INSTITUTION_LOCATION}
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-[9px] font-medium tracking-[0.2em] text-primary-foreground/75 uppercase sm:text-[10px]">
+              <span className="size-1 shrink-0 rotate-45 bg-gold" aria-hidden />
+              {subtitle}
+            </p>
           </div>
-          <p className="mt-3 text-[11px] font-medium tracking-[0.2em] text-primary-foreground/75 uppercase">
-            {subtitle}
-          </p>
         </div>
       </div>
     );
