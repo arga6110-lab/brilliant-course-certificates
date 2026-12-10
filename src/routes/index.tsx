@@ -133,9 +133,7 @@ function Index() {
     <div className="min-h-screen bg-background">
       <div className="h-1.5 bg-linear-to-r from-primary via-gold to-primary" />
       <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 sm:px-6">
-        <Reveal>
-          <ShrinkingBrand subtitle="Data Sertifikat" />
-        </Reveal>
+        <ShrinkingBrand subtitle="Data Sertifikat" />
 
         {submitted ? (
           <Reveal className="mt-8">

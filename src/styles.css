@@ -157,6 +157,11 @@
     border-color: var(--color-border);
   }
 
+  /* Keeps a focused field clear of the slim brand bar pinned to the top edge. */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

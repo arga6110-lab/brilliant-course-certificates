@@ -1,8 +1,8 @@
 import { GraduationCap } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
+import { Reveal } from "@/components/reveal";
 import { INSTITUTION_LOCATION, INSTITUTION_NAME } from "@/lib/entries";
-import { cn } from "@/lib/utils";
 
 /** `framed` shows the name inside a navy panel with a double gold frame, certificate style. */
 export function Brand({ subtitle, framed = false }: { subtitle: string; framed?: boolean }) {
@@ -53,50 +53,80 @@ export function Brand({ subtitle, framed = false }: { subtitle: string; framed?:
 }
 
 /**
- * The framed panel, plus a small copy that settles into the top-left corner once the panel
- * has scrolled out of view.
+ * The framed panel, plus a slim bar pinned to the top edge once the panel has scrolled out
+ * of view.
  */
 export function ShrinkingBrand({ subtitle }: { subtitle: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
+  // Tied to the scroll position rather than a timed transition, so the panel shrinks and the
+  // bar slides in exactly as far as the page has moved.
   useEffect(() => {
-    const el = ref.current;
-    if (!el || !("IntersectionObserver" in window)) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setCompact(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const outer = outerRef.current;
+    const panel = panelRef.current;
+    const bar = barRef.current;
+    if (!outer || !panel || !bar) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const rect = outer.getBoundingClientRect();
+      const distance = Math.max(rect.top + window.scrollY + rect.height - bar.offsetHeight, 1);
+      const progress = Math.min(Math.max(window.scrollY / distance, 0), 1);
+      const barIn = Math.min(Math.max((progress - 0.5) / 0.5, 0), 1);
+      panel.style.opacity = String(1 - progress);
+      panel.style.transform = still ? "none" : `scale(${1 - 0.25 * progress})`;
+      bar.style.opacity = String(barIn);
+      bar.style.transform = still && barIn > 0 ? "none" : `translateY(${(barIn - 1) * 100}%)`;
+      bar.dataset["compact"] = String(progress >= 1);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
     <>
-      <div ref={ref} className={cn("transition-opacity duration-500", compact && "opacity-0")}>
-        <Brand subtitle={subtitle} framed />
-      </div>
+      <Reveal>
+        <div ref={outerRef}>
+          <div ref={panelRef} className="origin-top will-change-transform">
+            <Brand subtitle={subtitle} framed />
+          </div>
+        </div>
+      </Reveal>
       <div
+        ref={barRef}
         aria-hidden
         data-testid="brand-chip"
-        data-compact={compact}
-        className={cn(
-          "fixed top-3 left-3 z-40 flex origin-top-left items-center gap-2 rounded-xl border border-gold bg-primary py-1.5 pr-3 pl-1.5 shadow-lg shadow-primary/30 transition-all duration-500 ease-out motion-reduce:transition-none",
-          compact
-            ? "translate-y-0 scale-100 opacity-100"
-            : "pointer-events-none translate-y-6 scale-[1.7] opacity-0",
-        )}
+        data-compact="false"
+        style={{ opacity: 0, transform: "translateY(-100%)" }}
+        className="fixed inset-x-0 top-0 z-40 border-b border-gold bg-primary shadow-md shadow-primary/25 will-change-transform"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/70 text-gold">
-          <GraduationCap className="size-4" />
-        </span>
-        <span className="leading-tight">
-          <span className="block font-display text-[11px] font-semibold text-primary-foreground">
-            {INSTITUTION_NAME}
+        <div className="flex w-full items-center gap-2.5 px-3 py-2 sm:px-4">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/70 text-gold">
+            <GraduationCap className="size-4" />
           </span>
-          <span className="block text-[8px] font-semibold tracking-[0.2em] text-gold">
-            {INSTITUTION_LOCATION}
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-display text-sm font-semibold text-primary-foreground">
+              {INSTITUTION_NAME}
+            </span>
+            <span className="block truncate text-[9px] font-semibold tracking-[0.22em] text-gold">
+              {INSTITUTION_LOCATION}
+            </span>
           </span>
-        </span>
+        </div>
       </div>
     </>
   );
