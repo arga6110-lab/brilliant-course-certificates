@@ -69,11 +69,12 @@ import {
   resolveFinalScore,
   SCORE_FIELDS,
   SCORE_LABELS,
+  classKey,
   type Entry,
   type ScoreField,
   type Scores,
 } from "@/lib/entries";
-import { classesQuery, entriesQuery, isAdminQuery } from "@/lib/queries";
+import { entriesQuery, isAdminQuery } from "@/lib/queries";
 
 type AdminSearch = { q?: string; periode?: string; kelas?: string };
 
@@ -89,10 +90,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   loader: async ({ context }) => {
     const isAdmin = await context.queryClient.ensureQueryData(isAdminQuery(context.user.id));
     if (isAdmin) {
-      await Promise.all([
-        context.queryClient.ensureQueryData(classesQuery),
-        context.queryClient.ensureQueryData(entriesQuery),
-      ]);
+      await context.queryClient.ensureQueryData(entriesQuery);
     }
     return { userId: context.user.id, email: context.user.email ?? "" };
   },
@@ -187,14 +185,12 @@ function NotAdmin({ email }: { email: string }) {
 }
 
 function Dashboard() {
-  const { data: classes } = useSuspenseQuery(classesQuery);
   const { data: entries } = useSuspenseQuery(entriesQuery);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
 
   const q = search.q ?? "";
   const periode = search.periode ?? "all";
-  const activeClass = search.kelas && classes.includes(search.kelas) ? search.kelas : classes[0];
 
   const periods = useMemo(
     () => [...new Set(entries.map((e) => e.entry_period))].sort().reverse(),
@@ -203,11 +199,15 @@ function Dashboard() {
 
   const byClass = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const map = new Map<string, { total: number; rows: Entry[] }>();
-    for (const name of classes) map.set(name, { total: 0, rows: [] });
+    // Classes are whatever members typed; spellings differing only in case or spacing share a tab.
+    const map = new Map<string, { label: string; total: number; rows: Entry[] }>();
     for (const e of entries) {
-      const group = map.get(e.class_name);
-      if (!group) continue;
+      const key = classKey(e.class_name);
+      let group = map.get(key);
+      if (!group) {
+        group = { label: e.class_name, total: 0, rows: [] };
+        map.set(key, group);
+      }
       group.total += 1;
       if (periode !== "all" && e.entry_period !== periode) continue;
       if (
@@ -219,7 +219,17 @@ function Dashboard() {
       group.rows.push(e);
     }
     return map;
-  }, [classes, entries, q, periode]);
+  }, [entries, q, periode]);
+
+  const classes = useMemo(
+    () =>
+      [...byClass.entries()]
+        .map(([key, group]) => ({ key, label: group.label }))
+        .sort((a, b) => a.label.localeCompare(b.label, "id", { numeric: true, sensitivity: "base" })),
+    [byClass],
+  );
+  const wanted = search.kelas ? classKey(search.kelas) : "";
+  const activeClass = byClass.has(wanted) ? wanted : classes[0]?.key;
 
   const setSearch = (patch: AdminSearch) =>
     void navigate({
@@ -236,7 +246,7 @@ function Dashboard() {
     });
 
   if (!activeClass) {
-    return <p className="py-10 text-center text-muted-foreground">Belum ada kelas.</p>;
+    return <p className="py-10 text-center text-muted-foreground">Belum ada data member yang masuk.</p>;
   }
 
   return (
@@ -285,20 +295,20 @@ function Dashboard() {
 
       <Tabs value={activeClass} onValueChange={(kelas) => setSearch({ kelas })} className="mt-5">
         <TabsList className="h-auto flex-wrap justify-start gap-1 bg-secondary p-1">
-          {classes.map((name) => (
-            <TabsTrigger key={name} value={name} className="gap-2 px-4 py-2">
-              {name}
+          {classes.map(({ key, label }) => (
+            <TabsTrigger key={key} value={key} className="gap-2 px-4 py-2">
+              {label}
               <Badge className="bg-gold text-gold-foreground hover:bg-gold">
-                {byClass.get(name)?.total ?? 0}
+                {byClass.get(key)?.total ?? 0}
               </Badge>
             </TabsTrigger>
           ))}
         </TabsList>
-        {classes.map((name) => {
-          const group = byClass.get(name) ?? { total: 0, rows: [] };
+        {classes.map(({ key, label }) => {
+          const group = byClass.get(key) ?? { total: 0, rows: [] };
           return (
-            <TabsContent key={name} value={name} className="mt-4">
-              <ClassTable name={name} total={group.total} rows={group.rows} />
+            <TabsContent key={key} value={key} className="mt-4">
+              <ClassTable name={label} total={group.total} rows={group.rows} />
             </TabsContent>
           );
         })}
@@ -536,7 +546,6 @@ function EntryRow({ entry, no }: { entry: Entry; no: number }) {
 
 function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const { data: classes } = useSuspenseQuery(classesQuery);
   const [form, setForm] = useState({
     full_name: entry.full_name,
     receipt_number: entry.receipt_number,
@@ -577,7 +586,7 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     update.mutate(parsed.data);
   }
 
-  const textField = (key: "full_name" | "receipt_number" | "birth_place", label: string) => (
+  const textField = (key: "full_name" | "receipt_number" | "birth_place" | "class_name", label: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`edit-${key}`}>{label}</Label>
       <Input id={`edit-${key}`} value={form[key]} onChange={(e) => set(key)(e.target.value)} />
@@ -610,23 +619,7 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               {errors.birth_date && <p className="text-sm text-destructive">{errors.birth_date}</p>}
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-class_name">Nama Kelas</Label>
-              <Select value={form.class_name} onValueChange={set("class_name")}>
-                <SelectTrigger id="edit-class_name" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((name) => (
-                    <SelectItem key={name} value={name}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          {textField("class_name", "Nama Kelas")}
           <div className="space-y-1.5">
             <Label htmlFor="edit-entry_period">Periode Masuk</Label>
             <PeriodPicker

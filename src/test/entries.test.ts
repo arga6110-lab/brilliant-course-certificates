@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsv, calendarDates, entryEditSchema, entrySchema, formatPeriod, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
+import { buildCsv, calendarDates, classKey, entryEditSchema, entrySchema, formatPeriod, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
 
 const valid = {
   full_name: "  Siti   Nurhaliza ",
@@ -22,6 +22,19 @@ describe("member form rules", () => {
       expect(entrySchema.safeParse({ ...valid, [field]: "" }).success).toBe(false);
     },
   );
+});
+
+describe("class name typed by the member", () => {
+  it("accepts any typed class name and tidies its spaces", () => {
+    expect(entrySchema.parse({ ...valid, class_name: "  TOEFL   Camp 2 " }).class_name).toBe("TOEFL Camp 2");
+    expect(entrySchema.safeParse({ ...valid, class_name: "   " }).success).toBe(false);
+    expect(entrySchema.safeParse({ ...valid, class_name: "x".repeat(61) }).success).toBe(false);
+  });
+
+  it("groups spellings that differ only in case or spacing", () => {
+    expect(classKey(" kelas  a ")).toBe(classKey("Kelas A"));
+    expect(classKey("Kelas A")).not.toBe(classKey("Kelas B"));
+  });
 });
 
 describe("tutor scores", () => {

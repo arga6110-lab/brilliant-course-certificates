@@ -1,0 +1,2 @@
+ALTER TABLE public.certificate_entries DROP CONSTRAINT IF EXISTS certificate_entries_class_name_fkey;
+ALTER TABLE public.certificate_entries ADD CONSTRAINT certificate_entries_class_name_length CHECK (char_length(btrim(class_name)) BETWEEN 1 AND 60);

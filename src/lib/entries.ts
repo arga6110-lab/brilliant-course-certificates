@@ -59,7 +59,12 @@ export const entrySchema = z.object({
     .max(80, "Tempat lahir maksimal 80 karakter")
     .transform(collapseSpaces),
   birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal lahir wajib diisi"),
-  class_name: z.string().min(1, "Nama kelas wajib dipilih"),
+  class_name: z
+    .string()
+    .trim()
+    .min(1, "Nama kelas wajib diisi")
+    .max(60, "Nama kelas maksimal 60 karakter")
+    .transform(collapseSpaces),
   entry_period: z.string().refine(isCalendarDate, "Periode masuk wajib dipilih dari kalender akademik"),
 });
 
@@ -73,6 +78,11 @@ export function entryEditSchema(originalPeriod: string) {
         "Periode masuk wajib dipilih dari kalender akademik",
       ),
   });
+}
+
+/** Members type the class name freely; the dashboard groups spellings that differ only in case or spacing. */
+export function classKey(name: string): string {
+  return collapseSpaces(name.trim()).toLowerCase();
 }
 
 export type EntryInput = z.infer<typeof entrySchema>;

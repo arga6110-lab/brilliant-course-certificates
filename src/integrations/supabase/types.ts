@@ -77,15 +77,7 @@ export type Database = {
           updated_at?: string
           writing?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "certificate_entries_class_name_fkey"
-            columns: ["class_name"]
-            isOneToOne: false
-            referencedRelation: "classes"
-            referencedColumns: ["name"]
-          },
-        ]
+        Relationships: []
       }
       classes: {
         Row: {

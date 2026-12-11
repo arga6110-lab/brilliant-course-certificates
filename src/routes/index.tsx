@@ -1,4 +1,4 @@
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarIcon, CheckCircle2, Loader2, PenLine } from "lucide-react";
@@ -32,13 +32,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import {
   entrySchema,
@@ -48,7 +41,6 @@ import {
   INSTITUTION_NAME,
   type EntryInput,
 } from "@/lib/entries";
-import { classesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const title = `Form Data Sertifikat — ${INSTITUTION_NAME}`;
@@ -56,7 +48,6 @@ const description =
   "Isi data diri Anda dengan benar untuk pencetakan sertifikat kursus bahasa Inggris.";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(classesQuery),
   head: () => ({
     meta: [
       { title },
@@ -81,7 +72,6 @@ const emptyForm = {
 };
 
 function Index() {
-  const { data: classes } = useSuspenseQuery(classesQuery);
   const [form, setForm] = useState(emptyForm);
   const [birthDate, setBirthDate] = useState<Date | undefined>();
   const [dateOpen, setDateOpen] = useState(false);
@@ -288,26 +278,19 @@ function Index() {
                   </Field>
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-5">
                   <Field id="class_name" label="Nama Kelas" error={errors.class_name}>
-                    <Select value={form.class_name} onValueChange={set("class_name")}>
-                      <SelectTrigger
-                        id="class_name"
-                        className="h-11 w-full text-base"
-                        aria-invalid={!!errors.class_name}
-                      >
-                        <SelectValue placeholder="Pilih kelas" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {classes.map((name) => (
-                          <SelectItem key={name} value={name}>
-                            {name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Input
+                      id="class_name"
+                      value={form.class_name}
+                      onChange={(e) => set("class_name")(e.target.value)}
+                      placeholder="Ketik nama kelas Anda"
+                      maxLength={60}
+                      className="h-11 text-base"
+                      aria-invalid={!!errors.class_name}
+                    />
                   </Field>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
                       <PeriodPicker
                         id="entry_period"
