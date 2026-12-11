@@ -1,0 +1,2 @@
+ALTER TABLE public.certificate_entries ADD COLUMN program_level text;
+ALTER TABLE public.certificate_entries ADD CONSTRAINT certificate_entries_program_level_check CHECK (program_level IS NULL OR program_level IN ('Pre Basic','Basic','Pre Intermediate'));

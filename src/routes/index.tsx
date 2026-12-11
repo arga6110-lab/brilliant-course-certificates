@@ -32,6 +32,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import {
   entrySchema,
@@ -39,6 +46,7 @@ import {
   formatPeriod,
   formatTTL,
   INSTITUTION_NAME,
+  PROGRAM_LEVELS,
   type EntryInput,
 } from "@/lib/entries";
 import { cn } from "@/lib/utils";
@@ -68,6 +76,7 @@ const emptyForm = {
   receipt_number: "",
   birth_place: "",
   class_name: "",
+  program_level: "",
   entry_period: "",
 };
 
@@ -284,11 +293,29 @@ function Index() {
                       id="class_name"
                       value={form.class_name}
                       onChange={(e) => set("class_name")(e.target.value)}
-                      placeholder="Ketik nama kelas Anda"
+                      placeholder="Contoh: SERAWAI"
                       maxLength={60}
                       className="h-11 text-base"
                       aria-invalid={!!errors.class_name}
                     />
+                  </Field>
+                  <Field id="program_level" label="Level Program" error={errors.program_level}>
+                    <Select value={form.program_level} onValueChange={set("program_level")}>
+                      <SelectTrigger
+                        id="program_level"
+                        className="h-11 w-full text-base"
+                        aria-invalid={!!errors.program_level}
+                      >
+                        <SelectValue placeholder="Pilih level program" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PROGRAM_LEVELS.map((level) => (
+                          <SelectItem key={level} value={level}>
+                            {level}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </Field>
                   <div>
                     <Field id="entry_period" label="Periode Masuk" error={errors.entry_period}>
@@ -419,6 +446,7 @@ function Summary({ entry, className }: { entry: EntryInput; className?: string }
     ["Nomor Kwitansi", entry.receipt_number],
     ["Tempat, Tanggal Lahir", formatTTL(entry.birth_place, entry.birth_date)],
     ["Nama Kelas", entry.class_name],
+    ["Level Program", entry.program_level],
     ["Periode Masuk", formatPeriod(entry.entry_period)],
   ];
   return (

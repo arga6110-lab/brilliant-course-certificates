@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsv, calendarDates, classKey, entryEditSchema, entrySchema, formatPeriod, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
+import { buildCsv, calendarDates, classKey, entryEditSchema, entrySchema, formatPeriod, PROGRAM_LEVELS, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
 
 const valid = {
   full_name: "  Siti   Nurhaliza ",
@@ -8,6 +8,7 @@ const valid = {
   birth_place: "Bandung",
   birth_date: "2001-05-17",
   class_name: "Kelas A",
+  program_level: "Basic",
   entry_period: "2026-01-05",
 };
 
@@ -16,7 +17,7 @@ describe("member form rules", () => {
     expect(entrySchema.parse(valid).full_name).toBe("Siti Nurhaliza");
   });
 
-  it.each(["full_name", "receipt_number", "birth_place", "birth_date", "class_name", "entry_period"])(
+  it.each(["full_name", "receipt_number", "birth_place", "birth_date", "class_name", "program_level", "entry_period"])(
     "requires %s",
     (field) => {
       expect(entrySchema.safeParse({ ...valid, [field]: "" }).success).toBe(false);
@@ -34,6 +35,21 @@ describe("class name typed by the member", () => {
   it("groups spellings that differ only in case or spacing", () => {
     expect(classKey(" kelas  a ")).toBe(classKey("Kelas A"));
     expect(classKey("Kelas A")).not.toBe(classKey("Kelas B"));
+  });
+});
+
+describe("program level", () => {
+  it("offers Pre Basic, Basic and Pre Intermediate, and nothing else", () => {
+    expect([...PROGRAM_LEVELS]).toEqual(["Pre Basic", "Basic", "Pre Intermediate"]);
+    for (const level of PROGRAM_LEVELS) {
+      expect(entrySchema.safeParse({ ...valid, program_level: level }).success).toBe(true);
+    }
+    expect(entrySchema.safeParse({ ...valid, program_level: "Advanced" }).success).toBe(false);
+  });
+
+  it("lets an admin leave the level empty only on a row that never had one", () => {
+    expect(entryEditSchema("2026-01-05", null).safeParse({ ...valid, program_level: "" }).success).toBe(true);
+    expect(entryEditSchema("2026-01-05", "Basic").safeParse({ ...valid, program_level: "" }).success).toBe(false);
   });
 });
 
@@ -63,6 +79,7 @@ describe("CSV export", () => {
       birth_place: "Kota Baru, Jambi",
       birth_date: "2001-05-17",
       class_name: "Kelas A",
+      program_level: "Pre Basic",
       entry_period: "2026-01",
       listening: 80,
       speaking: null,
@@ -74,7 +91,7 @@ describe("CSV export", () => {
     };
     const row = buildCsv([entry]).split("\r\n")[1];
     expect(row).toBe(
-      `1,'=HYPERLINK(1),KW-1,"Kota Baru, Jambi",17 Mei 2001,"Kota Baru, Jambi, 17 Mei 2001",Kelas A,Januari 2026,80,,,,`,
+      `1,'=HYPERLINK(1),KW-1,"Kota Baru, Jambi",17 Mei 2001,"Kota Baru, Jambi, 17 Mei 2001",Kelas A,Pre Basic,Januari 2026,80,,,,`,
     );
   });
 });
@@ -93,8 +110,8 @@ describe("academic calendar", () => {
   });
 
   it("lets an admin keep an old month-only period when editing", () => {
-    expect(entryEditSchema("2026-01").safeParse({ ...valid, entry_period: "2026-01" }).success).toBe(true);
-    expect(entryEditSchema("2026-01").safeParse({ ...valid, entry_period: "2025-12" }).success).toBe(false);
+    expect(entryEditSchema("2026-01", "Basic").safeParse({ ...valid, entry_period: "2026-01" }).success).toBe(true);
+    expect(entryEditSchema("2026-01", "Basic").safeParse({ ...valid, entry_period: "2025-12" }).success).toBe(false);
   });
 
   it("formats periods for display", () => {

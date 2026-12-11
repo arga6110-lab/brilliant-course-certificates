@@ -38,6 +38,7 @@ export type Database = {
           full_name: string
           id: string
           listening: number | null
+          program_level: string | null
           reading: number | null
           receipt_number: string
           speaking: number | null
@@ -55,6 +56,7 @@ export type Database = {
           full_name: string
           id?: string
           listening?: number | null
+          program_level?: string | null
           reading?: number | null
           receipt_number: string
           speaking?: number | null
@@ -71,6 +73,7 @@ export type Database = {
           full_name?: string
           id?: string
           listening?: number | null
+          program_level?: string | null
           reading?: number | null
           receipt_number?: string
           speaking?: number | null

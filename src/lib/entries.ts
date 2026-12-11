@@ -40,6 +40,10 @@ export function isCalendarDate(value: string): boolean {
   return !!m && Number(m[1]) === CALENDAR_YEAR && calendarDates(Number(m[2])).includes(value);
 }
 
+/** Program levels a member can pick, in the order shown. */
+export const PROGRAM_LEVELS = ["Pre Basic", "Basic", "Pre Intermediate"] as const;
+const isProgramLevel = (v: string) => (PROGRAM_LEVELS as readonly string[]).includes(v);
+
 export const entrySchema = z.object({
   full_name: z
     .string()
@@ -65,12 +69,19 @@ export const entrySchema = z.object({
     .min(1, "Nama kelas wajib diisi")
     .max(60, "Nama kelas maksimal 60 karakter")
     .transform(collapseSpaces),
+  program_level: z.string().refine(isProgramLevel, "Level program wajib dipilih"),
   entry_period: z.string().refine(isCalendarDate, "Periode masuk wajib dipilih dari kalender akademik"),
 });
 
-/** Admin edit: a row saved before the academic calendar keeps its old month-only period. */
-export function entryEditSchema(originalPeriod: string) {
+/**
+ * Admin edit: a row saved before the academic calendar keeps its old month-only period,
+ * and a row saved before levels existed may keep its level empty.
+ */
+export function entryEditSchema(originalPeriod: string, originalLevel: string | null) {
   return entrySchema.extend({
+    program_level: z
+      .string()
+      .refine((v) => isProgramLevel(v) || (v === "" && !originalLevel), "Level program wajib dipilih"),
     entry_period: z
       .string()
       .refine(
@@ -163,6 +174,7 @@ export const EXPORT_HEADERS = [
   "Tanggal Lahir",
   "TTL",
   "Nama Kelas",
+  "Level Program",
   "Periode Masuk",
   "Listening",
   "Speaking",
@@ -180,6 +192,7 @@ export function exportRows(entries: Entry[]): ExportCell[][] {
     formatBirthDate(e.birth_date),
     formatTTL(e.birth_place, e.birth_date),
     e.class_name,
+    e.program_level,
     formatPeriod(e.entry_period),
     e.listening,
     e.speaking,

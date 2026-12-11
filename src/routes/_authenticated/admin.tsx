@@ -70,6 +70,7 @@ import {
   SCORE_FIELDS,
   SCORE_LABELS,
   classKey,
+  PROGRAM_LEVELS,
   type Entry,
   type ScoreField,
   type Scores,
@@ -370,13 +371,14 @@ function ClassTable({ name, total, rows }: { name: string; total: number; rows: 
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <Table className="min-w-[74rem]">
+          <Table className="min-w-[82rem]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">No</TableHead>
                 <TableHead>Nama Lengkap</TableHead>
                 <TableHead>No. Kwitansi</TableHead>
                 <TableHead>TTL</TableHead>
+                <TableHead>Level</TableHead>
                 <TableHead>Periode Masuk</TableHead>
                 {SCORE_FIELDS.map((field) => (
                   <TableHead key={field} className="w-24 text-center">
@@ -461,6 +463,7 @@ function EntryRow({ entry, no }: { entry: Entry; no: number }) {
       <TableCell className="font-semibold">{entry.full_name}</TableCell>
       <TableCell>{entry.receipt_number}</TableCell>
       <TableCell>{formatTTL(entry.birth_place, entry.birth_date)}</TableCell>
+      <TableCell>{entry.program_level ?? "—"}</TableCell>
       <TableCell>{formatPeriod(entry.entry_period)}</TableCell>
       {SCORE_FIELDS.map((field) => (
         <TableCell key={field} className="px-1.5">
@@ -552,13 +555,14 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     birth_place: entry.birth_place,
     birth_date: entry.birth_date,
     class_name: entry.class_name,
+    program_level: entry.program_level ?? "",
     entry_period: entry.entry_period,
   });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   const update = useMutation({
-    mutationFn: async (input: typeof form) => {
+    mutationFn: async (input: Omit<typeof form, "program_level"> & { program_level: string | null }) => {
       const { error } = await supabase.from("certificate_entries").update(input).eq("id", entry.id);
       if (error) throw new Error(error.message);
     },
@@ -572,7 +576,7 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const parsed = entryEditSchema(entry.entry_period).safeParse(form);
+    const parsed = entryEditSchema(entry.entry_period, entry.program_level).safeParse(form);
     if (!parsed.success) {
       const next: typeof errors = {};
       for (const issue of parsed.error.issues) {
@@ -583,7 +587,7 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
       return;
     }
     setErrors({});
-    update.mutate(parsed.data);
+    update.mutate({ ...parsed.data, program_level: parsed.data.program_level || null });
   }
 
   const textField = (key: "full_name" | "receipt_number" | "birth_place" | "class_name", label: string) => (
@@ -620,6 +624,22 @@ function EditDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
             </div>
           </div>
           {textField("class_name", "Nama Kelas")}
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-program_level">Level Program</Label>
+            <Select value={form.program_level} onValueChange={set("program_level")}>
+              <SelectTrigger id="edit-program_level" className="w-full">
+                <SelectValue placeholder="Pilih level program" />
+              </SelectTrigger>
+              <SelectContent>
+                {PROGRAM_LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {level}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.program_level && <p className="text-sm text-destructive">{errors.program_level}</p>}
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="edit-entry_period">Periode Masuk</Label>
             <PeriodPicker
