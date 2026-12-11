@@ -70,6 +70,7 @@ import {
   SCORE_FIELDS,
   SCORE_LABELS,
   classKey,
+  groupEntries,
   PROGRAM_LEVELS,
   type Entry,
   type ScoreField,
@@ -77,7 +78,7 @@ import {
 } from "@/lib/entries";
 import { entriesQuery, isAdminQuery } from "@/lib/queries";
 
-type AdminSearch = { q?: string; periode?: string; kelas?: string };
+type AdminSearch = { q?: string; periode?: string; kelas?: string; level?: string; grup?: string };
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -86,7 +87,15 @@ export const Route = createFileRoute("/_authenticated/admin")({
     const q = text(s["q"]);
     const periode = text(s["periode"]);
     const kelas = text(s["kelas"]);
-    return { ...(q && { q }), ...(periode && { periode }), ...(kelas && { kelas }) };
+    const level = text(s["level"]);
+    const grup = text(s["grup"]);
+    return {
+      ...(q && { q }),
+      ...(periode && { periode }),
+      ...(kelas && { kelas }),
+      ...(level && { level }),
+      ...(grup && { grup }),
+    };
   },
   loader: async ({ context }) => {
     const isAdmin = await context.queryClient.ensureQueryData(isAdminQuery(context.user.id));
@@ -192,45 +201,41 @@ function Dashboard() {
 
   const q = search.q ?? "";
   const periode = search.periode ?? "all";
+  const kelas = search.kelas ? classKey(search.kelas) : "all";
+  const level = search.level ?? "all";
 
   const periods = useMemo(
     () => [...new Set(entries.map((e) => e.entry_period))].sort().reverse(),
     [entries],
   );
 
-  const byClass = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    // Classes are whatever members typed; spellings differing only in case or spacing share a tab.
-    const map = new Map<string, { label: string; total: number; rows: Entry[] }>();
-    for (const e of entries) {
-      const key = classKey(e.class_name);
-      let group = map.get(key);
-      if (!group) {
-        group = { label: e.class_name, total: 0, rows: [] };
-        map.set(key, group);
-      }
-      group.total += 1;
-      if (periode !== "all" && e.entry_period !== periode) continue;
-      if (
-        needle &&
-        !e.full_name.toLowerCase().includes(needle) &&
-        !e.receipt_number.toLowerCase().includes(needle)
-      )
-        continue;
-      group.rows.push(e);
-    }
-    return map;
-  }, [entries, q, periode]);
+  // Every class + level pair is its own group, built from what members sent.
+  const allGroups = useMemo(() => groupEntries(entries), [entries]);
 
-  const classes = useMemo(
-    () =>
-      [...byClass.entries()]
-        .map(([key, group]) => ({ key, label: group.label }))
-        .sort((a, b) => a.label.localeCompare(b.label, "id", { numeric: true, sensitivity: "base" })),
-    [byClass],
-  );
-  const wanted = search.kelas ? classKey(search.kelas) : "";
-  const activeClass = byClass.has(wanted) ? wanted : classes[0]?.key;
+  const classOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const g of allGroups) if (!seen.has(g.classKey)) seen.set(g.classKey, g.className);
+    return [...seen.entries()].map(([key, label]) => ({ key, label }));
+  }, [allGroups]);
+
+  const groups = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return allGroups
+      .filter((g) => (kelas === "all" || g.classKey === kelas) && (level === "all" || g.level === level))
+      .map((g) => ({
+        ...g,
+        total: g.rows.length,
+        rows: g.rows.filter(
+          (e) =>
+            (periode === "all" || e.entry_period === periode) &&
+            (!needle ||
+              e.full_name.toLowerCase().includes(needle) ||
+              e.receipt_number.toLowerCase().includes(needle)),
+        ),
+      }));
+  }, [allGroups, q, periode, kelas, level]);
+
+  const activeGroup = groups.find((g) => g.key === search.grup)?.key ?? groups[0]?.key;
 
   const setSearch = (patch: AdminSearch) =>
     void navigate({
@@ -241,12 +246,14 @@ function Dashboard() {
           ...(next.q && { q: next.q }),
           ...(next.periode && { periode: next.periode }),
           ...(next.kelas && { kelas: next.kelas }),
+          ...(next.level && { level: next.level }),
+          ...(next.grup && { grup: next.grup }),
         };
       },
       replace: true,
     });
 
-  if (!activeClass) {
+  if (entries.length === 0) {
     return <p className="py-10 text-center text-muted-foreground">Belum ada data member yang masuk.</p>;
   }
 
@@ -256,26 +263,58 @@ function Dashboard() {
         <div>
           <h1 className="font-display text-3xl font-semibold">Data Sertifikat</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {entries.length} member terdaftar di {classes.length} kelas.
+            {entries.length} member terdaftar di {classOptions.length} kelas.
           </p>
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            aria-label="Cari nama atau nomor kwitansi"
-            placeholder="Cari nama atau no. kwitansi…"
-            value={q}
-            onChange={(e) => setSearch({ q: e.target.value })}
-            className="h-10 bg-card pl-9"
-          />
-        </div>
+      <div className="relative mt-5">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          aria-label="Cari nama atau nomor kwitansi"
+          placeholder="Cari nama atau no. kwitansi…"
+          value={q}
+          onChange={(e) => setSearch({ q: e.target.value })}
+          className="h-10 bg-card pl-9"
+        />
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <Select
+          value={kelas}
+          onValueChange={(value) => setSearch({ kelas: value === "all" ? "" : value, grup: "" })}
+        >
+          <SelectTrigger aria-label="Filter nama kelas" className="h-10 w-full bg-card">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="max-h-72">
+            <SelectItem value="all">Semua kelas</SelectItem>
+            {classOptions.map(({ key, label }) => (
+              <SelectItem key={key} value={key}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={level}
+          onValueChange={(value) => setSearch({ level: value === "all" ? "" : value, grup: "" })}
+        >
+          <SelectTrigger aria-label="Filter level program" className="h-10 w-full bg-card">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua level</SelectItem>
+            {PROGRAM_LEVELS.map((name) => (
+              <SelectItem key={name} value={name}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select
           value={periode}
           onValueChange={(value) => setSearch({ periode: value === "all" ? "" : value })}
@@ -294,26 +333,27 @@ function Dashboard() {
         </Select>
       </div>
 
-      <Tabs value={activeClass} onValueChange={(kelas) => setSearch({ kelas })} className="mt-5">
-        <TabsList className="h-auto flex-wrap justify-start gap-1 bg-secondary p-1">
-          {classes.map(({ key, label }) => (
-            <TabsTrigger key={key} value={key} className="gap-2 px-4 py-2">
-              {label}
-              <Badge className="bg-gold text-gold-foreground hover:bg-gold">
-                {byClass.get(key)?.total ?? 0}
-              </Badge>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {classes.map(({ key, label }) => {
-          const group = byClass.get(key) ?? { total: 0, rows: [] };
-          return (
-            <TabsContent key={key} value={key} className="mt-4">
-              <ClassTable name={label} total={group.total} rows={group.rows} />
+      {!activeGroup ? (
+        <p className="py-10 text-center text-muted-foreground">
+          Tidak ada kelas dengan pilihan kelas dan level tersebut.
+        </p>
+      ) : (
+        <Tabs value={activeGroup} onValueChange={(grup) => setSearch({ grup })} className="mt-5">
+          <TabsList className="h-auto flex-wrap justify-start gap-1 bg-secondary p-1">
+            {groups.map((g) => (
+              <TabsTrigger key={g.key} value={g.key} className="gap-2 px-4 py-2">
+                {g.label}
+                <Badge className="bg-gold text-gold-foreground hover:bg-gold">{g.total}</Badge>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {groups.map((g) => (
+            <TabsContent key={g.key} value={g.key} className="mt-4">
+              <ClassTable name={g.label} total={g.total} rows={g.rows} />
             </TabsContent>
-          );
-        })}
-      </Tabs>
+          ))}
+        </Tabs>
+      )}
     </>
   );
 }

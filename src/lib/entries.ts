@@ -96,6 +96,51 @@ export function classKey(name: string): string {
   return collapseSpaces(name.trim()).toLowerCase();
 }
 
+export type EntryGroup = {
+  /** Class and level together, e.g. "serawai|Basic". */
+  key: string;
+  classKey: string;
+  className: string;
+  level: string | null;
+  /** "SERAWAI · Basic" */
+  label: string;
+  rows: Entry[];
+};
+
+/**
+ * Dashboard grouping rule: members with the same class name (ignoring case and spacing)
+ * and the same program level sit together; a different level is a separate group.
+ */
+export function groupEntries(entries: Entry[]): EntryGroup[] {
+  const map = new Map<string, EntryGroup>();
+  for (const e of entries) {
+    const ck = classKey(e.class_name);
+    const key = `${ck}|${e.program_level ?? ""}`;
+    let group = map.get(key);
+    if (!group) {
+      group = {
+        key,
+        classKey: ck,
+        className: e.class_name,
+        level: e.program_level,
+        label: `${e.class_name} · ${e.program_level ?? "Tanpa level"}`,
+        rows: [],
+      };
+      map.set(key, group);
+    }
+    group.rows.push(e);
+  }
+  const levelOrder = (level: string | null) => {
+    const i = (PROGRAM_LEVELS as readonly string[]).indexOf(level ?? "");
+    return i === -1 ? PROGRAM_LEVELS.length : i;
+  };
+  return [...map.values()].sort(
+    (a, b) =>
+      a.classKey.localeCompare(b.classKey, "id", { numeric: true }) ||
+      levelOrder(a.level) - levelOrder(b.level),
+  );
+}
+
 export type EntryInput = z.infer<typeof entrySchema>;
 
 export const MONTHS = [

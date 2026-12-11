@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsv, calendarDates, classKey, entryEditSchema, entrySchema, formatPeriod, PROGRAM_LEVELS, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
+import { buildCsv, calendarDates, classKey, entryEditSchema, entrySchema, formatPeriod, groupEntries, PROGRAM_LEVELS, parseScore, resolveFinalScore, type Entry } from "@/lib/entries";
 
 const valid = {
   full_name: "  Siti   Nurhaliza ",
@@ -117,5 +117,39 @@ describe("academic calendar", () => {
   it("formats periods for display", () => {
     expect(formatPeriod("2026-01-05")).toBe("5 Januari 2026");
     expect(formatPeriod("2026-01")).toBe("Januari 2026");
+  });
+});
+
+describe("dashboard grouping", () => {
+  const row = (id: string, class_name: string, program_level: string | null): Entry => ({
+    id,
+    full_name: `Member ${id}`,
+    receipt_number: `KW-${id}`,
+    birth_place: "Bandung",
+    birth_date: "2001-05-17",
+    class_name,
+    program_level,
+    entry_period: "2026-01-05",
+    listening: null,
+    speaking: null,
+    reading: null,
+    writing: null,
+    final_score: null,
+    created_at: "",
+    updated_at: "",
+  });
+
+  it("keeps the same class and level together and separates other levels", () => {
+    const groups = groupEntries([
+      row("1", "SERAWAI", "Basic"),
+      row("2", "Mahakam", "Basic"),
+      row("3", "serawai ", "Basic"),
+      row("4", "Serawai", "Pre Basic"),
+    ]);
+    expect(groups.map((g) => [g.label, g.rows.map((r) => r.id)])).toEqual([
+      ["Mahakam · Basic", ["2"]],
+      ["Serawai · Pre Basic", ["4"]],
+      ["SERAWAI · Basic", ["1", "3"]],
+    ]);
   });
 });

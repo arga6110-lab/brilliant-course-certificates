@@ -35,7 +35,7 @@ use the editor.
 - The member form inserts into `certificate_entries` from the browser as anon; RLS lets anon insert only rows without scores. Why: no member account exists.
 - Validation, formatting, score and export rules live in `src/lib/entries.ts` with tests in `src/test/entries.test.ts`. Why: one place for rules the form, dashboard and exports share.
 - Shared read queries live in `src/lib/queries.ts`; the entries query pages past the 1000-row API limit. Why: exports must contain every row.
-- `class_name` is free text typed by the member (no foreign key, `classes` table unused); dashboard tabs are derived from entries and grouped with `classKey()` in `src/lib/entries.ts`. Why: the owner wants members to type their own class name.
+- `class_name` is free text typed by the member (no foreign key, `classes` table unused); dashboard tabs are one per class + program level, built by `groupEntries()` (class compared with `classKey()`) in `src/lib/entries.ts`. Why: the owner wants members to type their own class name.
 - Program levels come from `PROGRAM_LEVELS` in `src/lib/entries.ts` and are mirrored by a check constraint on `certificate_entries.program_level`; the column is nullable for rows saved before levels existed. Why: changing the list needs both places.
 - The institution name comes from `INSTITUTION_NAME` in `src/lib/entries.ts`. Why: one place to rename.
 - The public form has no link to the admin pages, and the sign-up form opens only from `/auth?daftar=1`. Why: the owner wants members to see no way to open or create an admin account.
